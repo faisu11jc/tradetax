@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>TradeTax</title>
+
+<style>
+body {
+  margin: 0;
+  font-family: 'Segoe UI', sans-serif;
+  background: linear-gradient(135deg, #020617, #0f172a);
+  color: #e2e8f0;
+}
+
+/* Loader */
+#loader {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100vh;
+}
+.loader {
+  display: flex;
+  gap: 10px;
+}
+.candle {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  animation: float 1.2s infinite ease-in-out;
+}
+.wick { width: 3px; height: 40px; background: white; }
+.body { width: 12px; height: 30px; margin: 2px 0; }
+.green { background: #22c55e; }
+.red { background: #ef4444; }
+@keyframes float {
+  50% { transform: translateY(-15px); }
+}
+
+/* App */
+#app {
+  display: none;
+  padding: 20px;
+}
+
+/* Header */
+.header {
+  text-align: center;
+  margin-bottom: 30px;
+}
+.header h1 {
+  margin: 0;
+  font-size: 28px;
+}
+
+/* Cards */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 15px;
+}
+
+.card {
+  background: rgba(30, 41, 59, 0.6);
+  backdrop-filter: blur(10px);
+  padding: 20px;
+  border-radius: 16px;
+  cursor: pointer;
+  transition: 0.2s;
+}
+.card:hover {
+  transform: translateY(-5px);
+  background: rgba(51, 65, 85, 0.8);
+}
+
+/* Trades */
+#tradeList {
+  margin-top: 20px;
+}
+
+/* Modal */
+#popup {
+  display: none;
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  background: #020617;
+  padding: 25px;
+  border-radius: 14px;
+  width: 320px;
+  box-shadow: 0 0 40px rgba(0,0,0,0.5);
+}
+
+/* Inputs */
+input, textarea {
+  width: 100%;
+  margin-bottom: 10px;
+  padding: 10px;
+  background: #0f172a;
+  border: 1px solid #334155;
+  color: white;
+  border-radius: 8px;
+}
+
+/* Buttons */
+button {
+  padding: 10px;
+  border: none;
+  background: #22c55e;
+  color: white;
+  border-radius: 8px;
+  cursor: pointer;
+  width: 100%;
+  margin-top: 5px;
+}
+.secondary {
+  background: #334155;
+}
+</style>
+</head>
+
+<body>
+
+<!-- Loader -->
+<div id="loader">
+  <div class="loader">
+    <div class="candle"><div class="wick"></div><div class="body green"></div><div class="wick"></div></div>
+    <div class="candle"><div class="wick"></div><div class="body red"></div><div class="wick"></div></div>
+    <div class="candle"><div class="wick"></div><div class="body green"></div><div class="wick"></div></div>
+    <div class="candle"><div class="wick"></div><div class="body red"></div><div class="wick"></div></div>
+    <div class="candle"><div class="wick"></div><div class="body green"></div><div class="wick"></div></div>
+  </div>
+</div>
+
+<!-- App -->
+<div id="app">
+  <div class="header">
+    <h1>TradeTax Dashboard</h1>
+  </div>
+
+  <div class="grid">
+    <div class="card" onclick="openPopup()">📈 Crypto Tradebook</div>
+    <div class="card" onclick="openPopup()">📊 Stock Tradebook</div>
+    <div class="card" onclick="showTax()">🧾 Tax</div>
+    <div class="card" onclick="alert('Coming Soon')">👨‍💼 CA Help</div>
+    <div class="card" onclick="alert('Coming Soon')">👤 Profile</div>
+  </div>
+
+  <div id="tradeList"></div>
+</div>
+
+<!-- Popup -->
+<div id="popup"></div>
+
+<script>
+
+/* Loader */
+setTimeout(() => {
+  loader.style.display = "none";
+  app.style.display = "block";
+  loadTrades();
+}, 2000);
+
+/* Trade Popup */
+function openPopup() {
+  popup.innerHTML = `
+    <h3>Add Trade</h3>
+    <input type="date" id="date">
+    <input type="text" id="pair" placeholder="Pair (BTC/INR)">
+    <input type="number" id="pnl" placeholder="Profit/Loss">
+    <textarea id="note" placeholder="Note"></textarea>
+    <button onclick="saveTrade()">Save</button>
+    <button class="secondary" onclick="closePopup()">Cancel</button>
+  `;
+  popup.style.display = "block";
+}
+
+/* Save */
+function saveTrade() {
+  let trade = {
+    date: date.value,
+    pair: pair.value,
+    pnl: pnl.value,
+    note: note.value
+  };
+
+  let trades = JSON.parse(localStorage.getItem("trades")) || [];
+  trades.push(trade);
+  localStorage.setItem("trades", JSON.stringify(trades));
+
+  closePopup();
+  loadTrades();
+}
+
+/* Load */
+function loadTrades() {
+  let trades = JSON.parse(localStorage.getItem("trades")) || [];
+  let html = "<h3>Your Trades</h3>";
+
+  trades.forEach(t => {
+    html += `<p>${t.date} | ${t.pair} | ₹${t.pnl}</p>`;
+  });
+
+  tradeList.innerHTML = html;
+}
+
+/* Tax Panel */
+function showTax() {
+  popup.innerHTML = `
+    <h3>Tax Panel</h3>
+    <button onclick="showTaxInfo()">📘 Tax Info</button>
+    <button onclick="showMyTax()">🧮 My Tax</button>
+    <button class="secondary" onclick="closePopup()">Close</button>
+  `;
+  popup.style.display = "block";
+}
+
+function showTaxInfo() {
+  popup.innerHTML = `
+    <h3>Tax Info</h3>
+    <p>Crypto: 30% + 1% TDS</p>
+    <p>Stocks: 15% / 10%</p>
+    <button onclick="showTax()">Back</button>
+  `;
+}
+
+function showMyTax() {
+  popup.innerHTML = `
+    <h3>My Tax</h3>
+    <button onclick="calcCrypto()">Crypto Tax</button>
+    <button onclick="calcStock()">Stock Tax</button>
+    <button onclick="showTax()">Back</button>
+  `;
+}
+
+/* Calculations */
+function calcCrypto() {
+  let trades = JSON.parse(localStorage.getItem("trades")) || [];
+  let total = trades.reduce((s,t)=> s + Number(t.pnl),0);
+
+  popup.innerHTML = `
+    <h3>Crypto Tax</h3>
+    <p>Total: ₹${total}</p>
+    <p>Tax: ₹${total*0.30}</p>
+    <p>TDS: ₹${total*0.01}</p>
+    <button onclick="showMyTax()">Back</button>
+  `;
+}
+
+function calcStock() {
+  let trades = JSON.parse(localStorage.getItem("trades")) || [];
+  let total = trades.reduce((s,t)=> s + Number(t.pnl),0);
+
+  popup.innerHTML = `
+    <h3>Stock Tax</h3>
+    <p>Total: ₹${total}</p>
+    <p>Tax: ₹${total*0.15}</p>
+    <button onclick="showMyTax()">Back</button>
+  `;
+}
+
+function closePopup() {
+  popup.style.display = "none";
+}
+
+</script>
+
+</body>
+</html>
